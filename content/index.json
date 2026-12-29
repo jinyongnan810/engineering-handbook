@@ -322,6 +322,13 @@
     "title_jp": "MoveIt 2"
   },
   {
+    "slug": "nav2",
+    "title": "Nav2",
+    "file": "topics/robotics/nav2.md",
+    "tag": "Robotics",
+    "title_jp": "Nav2"
+  },
+  {
     "slug": "time-series-forecasting",
     "title": "Time series forecasting",
     "file": "topics/artificial-intelligence/time-series-forecasting.md",
