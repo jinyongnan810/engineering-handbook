@@ -101,9 +101,24 @@ export function TopicNavigation({
   );
 }
 
-export function TopicSidebar({ currentSlug }: { currentSlug?: string }) {
+export function TopicSidebar({
+  currentSlug,
+  isOpen = true,
+}: {
+  currentSlug?: string;
+  isOpen?: boolean;
+}) {
   return (
-    <aside className="hidden border-neutral-200 bg-white dark:border-neutral-800 dark:bg-black lg:sticky lg:top-14 lg:block lg:h-[calc(100vh-3.5rem)] lg:overflow-x-hidden lg:overflow-y-auto lg:border-r">
+    <aside
+      id="topic-sidebar"
+      aria-hidden={!isOpen}
+      inert={!isOpen}
+      className={`hidden border-neutral-200 bg-white motion-safe:transition-[opacity,visibility,border-color] motion-safe:duration-300 dark:border-neutral-800 dark:bg-black lg:sticky lg:top-14 lg:block lg:h-[calc(100vh-3.5rem)] lg:overflow-x-hidden ${
+        isOpen
+          ? "lg:visible lg:overflow-y-auto lg:border-r lg:opacity-100"
+          : "lg:pointer-events-none lg:invisible lg:overflow-hidden lg:border-r-0 lg:opacity-0"
+      }`}
+    >
       <div className="lg:w-72 lg:px-6 lg:py-5">
         <TopicNavigation currentSlug={currentSlug} />
       </div>

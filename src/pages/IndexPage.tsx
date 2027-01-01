@@ -5,6 +5,7 @@ import TopicSidebar, { MobileTopicSidebar } from "../components/TopicSidebar";
 import { useLanguage } from "../context/LanguageContext";
 import { getAllPageMetas } from "../data/contentLoader";
 import { TagIcon } from "../components/TagIcon";
+import { useLeftSidebarState } from "../hooks/useSidebarState";
 import { getLocalizedTag } from "../i18n/translations";
 import { getTagTheme } from "../utils/tagTheme";
 
@@ -12,6 +13,7 @@ export default function IndexPage() {
   const { language, t } = useLanguage();
   const [isMobileTopicSidebarOpen, setIsMobileTopicSidebarOpen] =
     useState(false);
+  const [isLeftSidebarOpen, toggleLeftSidebar] = useLeftSidebarState();
   const allPages = getAllPageMetas();
 
   const groups: string[] = [];
@@ -37,13 +39,21 @@ export default function IndexPage() {
         onOpenTopics={() =>
           setIsMobileTopicSidebarOpen((currentIsOpen) => !currentIsOpen)
         }
+        isSidebarOpen={isLeftSidebarOpen}
+        onToggleSidebar={toggleLeftSidebar}
       />
       <MobileTopicSidebar
         isOpen={isMobileTopicSidebarOpen}
         onClose={() => setIsMobileTopicSidebarOpen(false)}
       />
-      <div className="mx-auto grid w-full max-w-[1440px] lg:grid-cols-[18rem_minmax(0,1fr)]">
-        <TopicSidebar />
+      <div
+        className={`mx-auto grid w-full max-w-[1440px] motion-safe:transition-[grid-template-columns] motion-safe:duration-300 motion-safe:ease-in-out ${
+          isLeftSidebarOpen
+            ? "lg:grid-cols-[18rem_minmax(0,1fr)]"
+            : "lg:grid-cols-[0rem_minmax(0,1fr)]"
+        }`}
+      >
+        <TopicSidebar isOpen={isLeftSidebarOpen} />
         <main className="min-w-0 px-6 py-10 sm:px-8 lg:px-12 lg:py-14">
           {/* Hero Section */}
           <section className="mb-16 max-w-3xl">

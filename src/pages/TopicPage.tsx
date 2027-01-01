@@ -9,7 +9,15 @@ import {
   getPageTitle,
 } from "../data/contentLoader";
 import type { HandbookPageContent } from "../data/types";
-import { getMarkdownHeadings, renderMarkdown } from "../utils/markdown";
+import {
+  useLeftSidebarState,
+  useRightSidebarState,
+} from "../hooks/useSidebarState";
+import {
+  getMarkdownHeadings,
+  renderMarkdown,
+  type MarkdownHeading,
+} from "../utils/markdown";
 
 type LoadedTopicState = {
   slug: string | null;
@@ -19,11 +27,7 @@ type LoadedTopicState = {
 
 const allPages = getAllPageMetas();
 
-function usePageHeadings(markdown: string) {
-  const navigationHeadings = useMemo(
-    () => getMarkdownHeadings(markdown).filter((heading) => heading.level <= 3),
-    [markdown],
-  );
+function useActiveHeadingId(navigationHeadings: MarkdownHeading[]) {
   const [activeHeadingId, setActiveHeadingId] = useState(
     navigationHeadings[0]?.id ?? "",
   );
@@ -58,19 +62,20 @@ function usePageHeadings(markdown: string) {
     };
   }, [navigationHeadings]);
 
-  return { activeHeadingId, navigationHeadings };
+  return activeHeadingId;
 }
 
 function MobilePageNavigation({
-  markdown,
+  navigationHeadings,
+  activeHeadingId,
   pageTitle,
 }: {
-  markdown: string;
+  navigationHeadings: MarkdownHeading[];
+  activeHeadingId: string;
   pageTitle: string;
 }) {
   const { t } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
-  const { activeHeadingId, navigationHeadings } = usePageHeadings(markdown);
 
   if (navigationHeadings.length === 0) {
     return null;
@@ -138,16 +143,32 @@ function MobilePageNavigation({
   );
 }
 
-function PageTableOfContents({ markdown }: { markdown: string }) {
+function PageTableOfContents({
+  navigationHeadings,
+  activeHeadingId,
+  isOpen,
+}: {
+  navigationHeadings: MarkdownHeading[];
+  activeHeadingId: string;
+  isOpen: boolean;
+}) {
   const { t } = useLanguage();
-  const { activeHeadingId, navigationHeadings } = usePageHeadings(markdown);
 
   if (navigationHeadings.length === 0) {
     return null;
   }
 
   return (
-    <aside className="sticky top-28 hidden self-start xl:block">
+    <aside
+      id="page-table-of-contents"
+      aria-hidden={!isOpen}
+      inert={!isOpen}
+      className={`sticky top-28 hidden self-start overflow-hidden motion-safe:transition-[opacity,visibility] motion-safe:duration-300 xl:block ${
+        isOpen
+          ? "visible opacity-100"
+          : "pointer-events-none invisible opacity-0"
+      }`}
+    >
       <div className="max-h-[calc(100vh-7rem)] w-56 overflow-y-auto overscroll-contain border-l border-neutral-200 pb-4 pl-4 pr-2 dark:border-neutral-800">
         <p className="text-xs font-semibold text-neutral-950 dark:text-neutral-100">
           {t("topic.on_this_page")}
@@ -200,6 +221,8 @@ function TopicPage() {
   const currentPageMeta = allPages.find((pageMeta) => pageMeta.slug === slug);
   const [isMobileTopicSidebarOpen, setIsMobileTopicSidebarOpen] =
     useState(false);
+  const [isLeftSidebarOpen, toggleLeftSidebar] = useLeftSidebarState();
+  const [isRightSidebarOpen, toggleRightSidebar] = useRightSidebarState();
   const [loadedTopic, setLoadedTopic] = useState<LoadedTopicState>({
     slug: null,
     language: null,
@@ -212,6 +235,18 @@ function TopicPage() {
     loadedTopic.slug === slug && loadedTopic.language === language
       ? loadedTopic.page
       : null;
+  const navigationHeadings = useMemo(
+    () =>
+      page
+        ? getMarkdownHeadings(page.markdown).filter(
+            (heading) => heading.level <= 3,
+          )
+        : [],
+    [page],
+  );
+  const activeHeadingId = useActiveHeadingId(navigationHeadings);
+  const hasTableOfContents = navigationHeadings.length > 0;
+  const isTocVisible = isRightSidebarOpen && (isLoading || hasTableOfContents);
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0 });
@@ -248,6 +283,10 @@ function TopicPage() {
         onOpenTopics={() =>
           setIsMobileTopicSidebarOpen((currentIsOpen) => !currentIsOpen)
         }
+        isSidebarOpen={isLeftSidebarOpen}
+        onToggleSidebar={toggleLeftSidebar}
+        isTocOpen={isRightSidebarOpen}
+        onToggleToc={hasTableOfContents ? toggleRightSidebar : undefined}
       />
       <MobileTopicSidebar
         currentSlug={slug}
@@ -257,15 +296,26 @@ function TopicPage() {
       {page ? (
         <MobilePageNavigation
           key={`${slug}-${language}`}
-          markdown={page.markdown}
+          navigationHeadings={navigationHeadings}
+          activeHeadingId={activeHeadingId}
           pageTitle={pageTitle}
         />
       ) : null}
-      <div className="mx-auto grid w-full max-w-[1440px] lg:grid-cols-[18rem_minmax(0,1fr)]">
-        <TopicSidebar currentSlug={slug} />
+      <div
+        className={`mx-auto grid w-full max-w-[1440px] motion-safe:transition-[grid-template-columns] motion-safe:duration-300 motion-safe:ease-in-out ${
+          isLeftSidebarOpen
+            ? "lg:grid-cols-[18rem_minmax(0,1fr)]"
+            : "lg:grid-cols-[0rem_minmax(0,1fr)]"
+        }`}
+      >
+        <TopicSidebar currentSlug={slug} isOpen={isLeftSidebarOpen} />
         <main
           id="content"
-          className="grid min-w-0 px-5 py-10 sm:px-8 lg:px-12 lg:py-14 xl:grid-cols-[minmax(0,1fr)_14rem] xl:gap-16"
+          className={`grid min-w-0 px-5 py-10 motion-safe:transition-[grid-template-columns,gap] motion-safe:duration-300 motion-safe:ease-in-out sm:px-8 lg:px-12 lg:py-14 ${
+            isTocVisible
+              ? "xl:grid-cols-[minmax(0,1fr)_14rem] xl:gap-16"
+              : "xl:grid-cols-[minmax(0,1fr)_0rem] xl:gap-0"
+          }`}
         >
           {isLoading ? (
             <div
@@ -277,7 +327,7 @@ function TopicPage() {
             </div>
           ) : page ? (
             <>
-              <article className="min-w-0 max-w-3xl space-y-7">
+              <article className="mx-auto w-full min-w-0 max-w-3xl space-y-7">
                 {renderMarkdown(page.markdown, {
                   afterFirstH1: page.lastEdited ? (
                     <div className="flex items-center gap-1.5 pt-1 text-sm font-normal text-neutral-500 dark:text-neutral-400">
@@ -309,11 +359,13 @@ function TopicPage() {
               </article>
               <PageTableOfContents
                 key={`${slug}-${language}`}
-                markdown={page.markdown}
+                navigationHeadings={navigationHeadings}
+                activeHeadingId={activeHeadingId}
+                isOpen={isRightSidebarOpen}
               />
             </>
           ) : (
-            <article className="space-y-4">
+            <article className="mx-auto w-full max-w-3xl space-y-4">
               <p className="text-sm font-semibold text-neutral-500 dark:text-neutral-500">
                 {t("topic.not_found")}
               </p>

@@ -2,14 +2,26 @@ import { useEffect } from "react";
 import { Link } from "react-router";
 import { useLanguage } from "../context/LanguageContext";
 import LanguageSwitcher from "./LanguageSwitcher";
+import SidebarToggleButton from "./SidebarToggleButton";
 import { SiteLogo } from "./SiteLogo";
 
 type SiteHeaderProps = {
   isTopicsOpen?: boolean;
   onOpenTopics?: () => void;
+  isSidebarOpen?: boolean;
+  onToggleSidebar?: () => void;
+  isTocOpen?: boolean;
+  onToggleToc?: () => void;
 };
 
-function SiteHeader({ isTopicsOpen = false, onOpenTopics }: SiteHeaderProps) {
+function SiteHeader({
+  isTopicsOpen = false,
+  onOpenTopics,
+  isSidebarOpen = true,
+  onToggleSidebar,
+  isTocOpen = true,
+  onToggleToc,
+}: SiteHeaderProps) {
   const { t } = useLanguage();
 
   useEffect(() => {
@@ -31,7 +43,7 @@ function SiteHeader({ isTopicsOpen = false, onOpenTopics }: SiteHeaderProps) {
       <div className="mx-auto flex h-14 w-full max-w-[1500px] items-center justify-between gap-4 px-5 sm:px-8">
         <Link
           to="/"
-          className="group flex items-center gap-2.5 min-w-0 text-xl font-semibold tracking-tight text-neutral-950 dark:text-neutral-100"
+          className="group flex min-w-0 items-center gap-2.5 text-xl font-semibold tracking-tight text-neutral-950 dark:text-neutral-100"
         >
           <SiteLogo size={32} />
           <span className="transition-opacity group-hover:opacity-90">
@@ -41,6 +53,31 @@ function SiteHeader({ isTopicsOpen = false, onOpenTopics }: SiteHeaderProps) {
 
         <div className="flex items-center gap-3">
           <LanguageSwitcher />
+
+          {onToggleSidebar || onToggleToc ? (
+            <div className="hidden items-center gap-1 lg:flex">
+              {onToggleSidebar ? (
+                <SidebarToggleButton
+                  side="left"
+                  isOpen={isSidebarOpen}
+                  controls="topic-sidebar"
+                  onClick={onToggleSidebar}
+                  className="size-8 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-neutral-100"
+                  iconClassName="size-[18px]"
+                />
+              ) : null}
+              {onToggleToc ? (
+                <SidebarToggleButton
+                  side="right"
+                  isOpen={isTocOpen}
+                  controls="page-table-of-contents"
+                  onClick={onToggleToc}
+                  className="hidden size-8 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950 dark:text-neutral-400 dark:hover:bg-neutral-900 dark:hover:text-neutral-100 xl:grid"
+                  iconClassName="size-[18px]"
+                />
+              ) : null}
+            </div>
+          ) : null}
 
           {onOpenTopics ? (
             <button
